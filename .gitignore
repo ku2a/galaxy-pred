@@ -13,4 +13,5 @@ data/Galaxy10_DECals.h5
 .jupyter
 data/*.npy
 *.pdf
+!presentacion/diapositivas.pdf
 data/cache/

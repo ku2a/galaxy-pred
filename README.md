@@ -115,4 +115,4 @@ Las semillas son fijas, así que el subconjunto, las particiones y los t-SNE son
 
 ## Demo
 
-Vídeo de la demo (2 min): [enlace al vídeo](ENLACE_AL_VIDEO)
+Vídeo de la demo: [enlace al vídeo](https://drive.google.com/file/d/1QOavInJfjzY7fZ1jGdzguEn8vYJ61rie/view?usp=sharing)

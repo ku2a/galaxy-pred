@@ -15,3 +15,6 @@ data/*.npy
 *.pdf
 !presentacion/diapositivas.pdf
 data/cache/
+presentacion/scripts/demo_video/build/
+presentacion/*.md
+presentacion/*.mp4

@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cazagalaxias · Proyecto 10</title>
+<style>
+@font-face { font-family: "Instrument Serif"; src: url("fonts/InstrumentSerif-Regular.ttf"); }
+@font-face { font-family: "Instrument Serif"; font-style: italic; src: url("fonts/InstrumentSerif-Italic.ttf"); }
+@font-face { font-family: "JBM"; font-weight: 300; src: url("fonts/JetBrainsMono-Light.otf"); }
+@font-face { font-family: "JBM"; font-weight: 400; src: url("fonts/JetBrainsMono-Regular.otf"); }
+@font-face { font-family: "JBM"; font-weight: 500; src: url("fonts/JetBrainsMono-Medium.otf"); }
+
+:root {
+  --bg: #000; --fg: #e9e6df; --dim: #8a8780; --faint: #2a2926; --line: #1c1b19;
+  --accent: #f0b25a; --good: #7fc8a9; --bad: #e5707a;
+  --serif: "Instrument Serif", "C059", Georgia, serif;
+  --mono: "JBM", "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--fg); }
+body { font-family: var(--mono); font-weight: 300; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* ---------- lienzo 1920×1080 ---------- */
+.deck { position: relative; }
+.slide {
+  position: relative; width: 1920px; height: 1080px; overflow: hidden;
+  background: var(--bg); padding: 150px 128px 120px;
+}
+/* retícula de telescopio en las esquinas */
+.slide::before, .slide::after {
+  content: ""; position: absolute; width: 22px; height: 22px; border-color: var(--faint); border-style: solid;
+}
+.slide::before { top: 44px; left: 44px; border-width: 1px 0 0 1px; }
+.slide::after  { bottom: 44px; right: 44px; border-width: 0 1px 1px 0; }
+
+.hdr, .ftr {
+  position: absolute; left: 128px; right: 128px; display: flex; justify-content: space-between;
+  font-size: 17px; letter-spacing: .08em; color: var(--dim); text-transform: uppercase;
+}
+.hdr { top: 56px; }
+.ftr { bottom: 52px; text-transform: none; letter-spacing: .02em; color: #5f5d58; }
+.hdr b { color: var(--fg); font-weight: 400; }
+
+.kicker { font-size: 20px; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin-bottom: 22px; }
+h1, h2 { font-family: var(--serif); font-weight: 400; line-height: 1.02; letter-spacing: -.01em; }
+h2 { font-size: 78px; max-width: 1500px; }
+h1 em, h2 em { color: var(--accent); font-style: italic; }
+p, li { font-size: 26px; line-height: 1.45; }
+.dim { color: var(--dim); }
+.acc { color: var(--accent); }
+.good { color: var(--good); }
+.bad { color: var(--bad); }
+.small { font-size: 20px; }
+.serif { font-family: var(--serif); }
+
+.row { display: flex; gap: 72px; align-items: flex-start; }
+.col { flex: 1; min-width: 0; }
+img { display: block; max-width: 100%; }
+.cap { font-size: 18px; color: var(--dim); margin-top: 14px; letter-spacing: .02em; }
+.rule { height: 1px; background: var(--faint); margin: 34px 0; }
+
+/* cifras grandes */
+.stat .n { font-family: var(--serif); font-size: 120px; line-height: 1; }
+.stat .l { font-size: 20px; color: var(--dim); margin-top: 10px; letter-spacing: .04em; }
+
+/* listas tipo catálogo */
+.cat { list-style: none; }
+.cat li { display: grid; grid-template-columns: 300px 1fr; gap: 24px; padding: 16px 0; border-top: 1px solid var(--line); font-size: 23px; }
+.cat li:last-child { border-bottom: 1px solid var(--line); }
+.cat li b { font-weight: 400; color: var(--fg); }
+.cat li span { color: var(--dim); }
+
+/* barras */
+.bars { width: 100%; }
+.bar { display: grid; grid-template-columns: 420px 1fr 120px; align-items: center; gap: 24px; height: 62px; border-top: 1px solid var(--line); }
+.bar:last-child { border-bottom: 1px solid var(--line); }
+.bar .name { font-size: 23px; }
+.bar .name small { color: var(--dim); font-size: 17px; margin-left: 10px; }
+.bar .track { position: relative; height: 22px; }
+.bar .lr  { position: absolute; left: 0; top: 0; height: 12px; background: var(--fg); }
+.bar .knn { position: absolute; left: 0; top: 15px; height: 5px; background: var(--accent); }
+.bar .chance { position: absolute; top: -12px; bottom: -12px; border-left: 1px dashed #55524c; }
+.bar .v { font-size: 26px; text-align: right; }
+.bar.top .name, .bar.top .v { color: var(--accent); }
+
+table { border-collapse: collapse; width: 100%; font-size: 23px; }
+th { font-weight: 300; color: var(--dim); text-align: right; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; padding: 0 0 14px; }
+th:first-child, td:first-child { text-align: left; }
+td { padding: 13px 0; border-top: 1px solid var(--line); text-align: right; }
+tr:last-child td { border-bottom: 1px solid var(--line); }
+tr.hl td { color: var(--accent); }
+tr.ref td { color: var(--dim); font-style: italic; }
+
+/* pipeline */
+.pipe { display: flex; align-items: stretch; gap: 0; margin-top: 70px; }
+.step { flex: 1; border-top: 1px solid var(--fg); padding: 26px 30px 0 0; position: relative; }
+.step::before { content: ""; position: absolute; top: -6px; left: 0; width: 11px; height: 11px; border-radius: 50%; background: var(--fg); }
+.step.a { border-color: var(--accent); }
+.step.a::before { background: var(--accent); }
+.step .t { font-size: 17px; color: var(--dim); letter-spacing: .14em; text-transform: uppercase; }
+.step .h { font-family: var(--serif); font-size: 58px; margin: 14px 0 18px; }
+.step p { font-size: 24px; color: var(--dim); line-height: 1.5; }
+
+.legend { display: flex; flex-direction: column; gap: 18px; font-size: 22px; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 16px; vertical-align: 1px; }
+
+.quote { font-family: var(--serif); font-size: 50px; line-height: 1.15; }
+.big-q { font-family: var(--serif); font-size: 132px; line-height: .95; letter-spacing: -.02em; }
+
+/* ---------- pantalla: una diapositiva cada vez ---------- */
+@media screen {
+  html, body { height: 100%; overflow: hidden; }
+  .deck { width: 1920px; height: 1080px; transform-origin: 0 0; position: absolute; }
+  .slide { position: absolute; inset: 0; display: none; }
+  .slide.on { display: block; }
+}
+/* ---------- impresión / PDF: una diapositiva por página ---------- */
+@page { size: 1920px 1080px; margin: 0; }
+@media print {
+  .deck { transform: none !important; }
+  .slide { page-break-after: always; break-after: page; }
+}
+/* tabla de resultados del zero-shot */
+.res { width: 100%; border-collapse: collapse; }
+.res th { font-size: 18px; padding: 0 0 18px; text-align: left; }
+.res th.m { padding-left: 48px; }
+.res td { padding: 20px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.res td.name { font-size: 26px; width: 32%; }
+.res td.name small { display: block; font-size: 18px; color: var(--dim); margin-top: 4px; }
+.res td.m { padding-left: 48px; width: 22%; }
+.res .val { font-family: var(--serif); font-size: 46px; line-height: 1; font-variant-numeric: tabular-nums; }
+.res .trk { position: relative; height: 6px; margin-top: 12px; background: #141311; }
+.res .fill { position: absolute; left: 0; top: 0; bottom: 0; background: #6b675f; }
+.res .ch { position: absolute; top: -6px; bottom: -6px; border-left: 1px dashed #8a8780; }
+.res .best .val { color: var(--accent); }
+.res .best .fill { background: var(--accent); }
+.res tr.ref td { border-top: 1px solid var(--dim); padding-top: 26px; }
+.res tr.ref .val, .res tr.ref td.name { color: var(--accent); }
+.res tr.ref .fill { background: var(--accent); }
+.res tr.gap td { border: 0; padding: 6px 0; }
+
+/* esquema CLIP */
+.flow { display: grid; grid-template-columns: auto 60px auto 60px auto; align-items: center; row-gap: 40px; font-size: 22px; }
+.flow .box { border: 1px solid var(--faint); padding: 18px 24px; text-align: center; }
+.flow .arr { text-align: center; color: var(--dim); font-size: 30px; }
+.flow .out { grid-column: 5; grid-row: 1 / span 2; border-color: var(--accent); color: var(--accent); }
+.prompts li { grid-template-columns: 220px 1fr !important; }
+.prompts li span { font-style: italic; }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- 01 · PORTADA -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · Proyecto 10</span><span>AAPI · Equipo H</span></div>
+  <div class="row" style="align-items:center; height:100%; gap:40px">
+    <div class="col" style="flex:1.35">
+      <div class="kicker">Galaxy10 DECaLS · 17.736 galaxias</div>
+      <div class="big-q">¿Puede una máquina clasificar galaxias como los <em style="color:var(--accent)">voluntarios</em> de Galaxy Zoo?</div>
+      <div class="rule" style="width:180px; background:var(--accent)"></div>
+      <p class="dim">Pablo Suárez Iglesias · Joaquín Negrete Saab</p>
+    </div>
+    <div class="col" style="flex:.85"><img src="figs/portada.png" style="width:640px; margin-left:auto"></div>
+  </div>
+</section>
+
+<!-- 02 · EL RETO -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · el reto</span><span class="pg"></span></div>
+  <div class="kicker">El reto</div>
+  <h2>¿Qué morfologías <em>confunde</em> la máquina? ¿Cuál es la galaxia más <em>rara</em>?</h2>
+  <div class="row" style="margin-top:46px; gap:64px">
+    <div style="flex:1.9"><img src="figs/clases.png"></div>
+    <div style="flex:.6; display:flex; flex-direction:column; gap:40px; padding-top:20px">
+      <div class="stat"><div class="n">10</div><div class="l">morfologías</div></div>
+      <div class="stat"><div class="n">5.000</div><div class="l">galaxias · 500 por clase</div></div>
+      <div class="stat"><div class="n acc">0</div><div class="l">redes entrenadas</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 · PIPELINE -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · pipeline</span><span class="pg"></span></div>
+  <div class="kicker">Galaxy10 DECaLS</div>
+  <h2>Datos y <em>pipeline</em></h2>
+  <div class="pipe" style="margin-top:260px">
+    <div class="step"><div class="t">01 · limpieza</div><div class="h">−66 duplicados</div></div>
+    <div class="step"><div class="t">02 · equilibrado</div><div class="h">500 × 10</div></div>
+    <div class="step"><div class="t">03 · segmentación</div><div class="h">Otsu + watershed</div></div>
+    <div class="step a"><div class="t">04 · bloques</div><div class="h">A · B · C</div></div>
+  </div>
+</section>
+
+<!-- 04 · SEGMENTACIÓN -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · segmentación</span><span class="pg"></span></div>
+  <div class="row" style="gap:80px">
+    <div style="flex:1.45"><img src="figs/segmentacion.png"></div>
+    <div style="flex:.75; padding-top:10px">
+      <div class="kicker">Preprocesado</div>
+      <h2 style="font-size:66px">Segmentación: Otsu + <em>watershed</em></h2>
+      <div class="rule"></div>
+      <div class="stat"><div class="n">0,21 <span class="dim" style="font-size:70px">→</span> <span class="acc">0,33</span></div>
+      <div class="l">SVM lineal sobre píxeles · p &lt; 0,001</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 · A · DESCRIPTORES -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · A · descriptores</span><span class="pg"></span></div>
+  <div class="kicker">A · Descriptores</div>
+  <h2>Descriptores clásicos y <em>redes preentrenadas</em></h2>
+  <div class="row" style="margin-top:50px; gap:90px">
+    <ul class="cat col">
+      <li><b>HOG</b><span>bordes y su orientación</span></li>
+      <li><b>Hu · Zernike</b><span>forma invariante al giro</span></li>
+      <li><b>FFT</b><span>lisa frente a estructurada</span></li>
+      <li><b>LBP · Haralick</b><span>textura (GLCM): brazos</span></li>
+      <li><b>Momentos de color</b><span>rojo viejo · azul joven</span></li>
+    </ul>
+    <ul class="cat col">
+      <li><b>ResNet18</b><span>ImageNet-1k · 512 dim</span></li>
+      <li><b class="acc">ConvNeXt-Tiny</b><span>ImageNet-22k · 768 dim</span></li>
+      <li><b>CLIP ConvNeXt-B-W</b><span>LAION-2B · 640 dim</span></li>
+      <li><b class="dim">Zoobot</b><span>descartado: fuga de datos</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 06 · A · HOG -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · A · bordes</span><span class="pg"></span></div>
+  <div class="kicker">A · Descriptor de bordes</div>
+  <h2><em>HOG</em>: histograma de gradientes orientados</h2>
+  <div class="row" style="margin-top:36px; gap:50px">
+    <div style="flex:.85">
+      <img src="figs/hog_vis.png" style="height:500px">
+      <div class="stat" style="margin-top:26px"><div class="n">0,425</div><div class="l">HOG · 1.568 dim · celdas de 16 px a 128×128</div></div>
+    </div>
+    <div style="flex:1.15">
+      <div class="kicker" style="color:var(--dim)">t-SNE · HOG</div>
+      <div class="row" style="gap:28px; align-items:center">
+        <img src="figs/tsne_hog.png" style="width:580px">
+        <div class="legend" style="gap:9px; font-size:15px; white-space:nowrap; margin-left:24px">
+          <span><i style="background:#e5707a"></i>0 · Disturbed</span>
+          <span><i style="background:#ff9f43"></i>1 · Merging</span>
+          <span><i style="background:#f6e05e"></i>2 · Round Smooth</span>
+          <span><i style="background:#b5d96b"></i>3 · In-between Round</span>
+          <span><i style="background:#4fd1a5"></i>4 · Cigar Smooth</span>
+          <span><i style="background:#4fc3f7"></i>5 · Barred Spiral</span>
+          <span><i style="background:#5b7cfa"></i>6 · Tight Spiral</span>
+          <span><i style="background:#b388ff"></i>7 · Loose Spiral</span>
+          <span><i style="background:#f78fd0"></i>8 · Edge-on sin bulbo</span>
+          <span><i style="background:#e9e6df"></i>9 · Edge-on con bulbo</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 · A · HU Y ZERNIKE -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · A · forma</span><span class="pg"></span></div>
+  <div class="kicker">A · Descriptores de forma</div>
+  <h2>Momentos de <em>Hu</em> y de <em>Zernike</em></h2>
+  <div class="row" style="margin-top:36px; gap:40px">
+    <div style="flex:.95">
+      <img src="figs/hu_contornos.png">
+      <img src="figs/zernike_base.png" style="margin-top:20px; width:72%">
+      <div class="row" style="margin-top:20px; gap:80px">
+        <div class="stat"><div class="n" style="font-size:84px">0,427</div><div class="l">Hu · 7 dim</div></div>
+        <div class="stat"><div class="n acc" style="font-size:84px">0,490</div><div class="l">Zernike · 25 dim · mejor clásico</div></div>
+      </div>
+    </div>
+    <div style="flex:1.05">
+      <div class="kicker" style="color:var(--dim)">t-SNE · momentos de Hu</div>
+      <div class="row" style="gap:28px; align-items:center">
+        <img src="figs/tsne_hu.png" style="width:640px">
+        <div class="legend" style="gap:9px; font-size:15px; white-space:nowrap; margin-left:auto">
+          <span><i style="background:#e5707a"></i>0 · Disturbed</span>
+          <span><i style="background:#ff9f43"></i>1 · Merging</span>
+          <span><i style="background:#f6e05e"></i>2 · Round Smooth</span>
+          <span><i style="background:#b5d96b"></i>3 · In-between Round</span>
+          <span><i style="background:#4fd1a5"></i>4 · Cigar Smooth</span>
+          <span><i style="background:#4fc3f7"></i>5 · Barred Spiral</span>
+          <span><i style="background:#5b7cfa"></i>6 · Tight Spiral</span>
+          <span><i style="background:#b388ff"></i>7 · Loose Spiral</span>
+          <span><i style="background:#f78fd0"></i>8 · Edge-on sin bulbo</span>
+          <span><i style="background:#e9e6df"></i>9 · Edge-on con bulbo</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 · A · COMPARATIVA -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · A · comparativa</span><span class="pg"></span></div>
+  <div class="kicker">A · Accuracy · regresión logística y kNN</div>
+  <h2>Comparativa de <em>descriptores</em></h2>
+  <div class="bars" style="margin-top:56px">
+    <div class="bar top"><div class="name">ConvNeXt-Tiny<small>768</small></div><div class="track"><div class="lr" style="width:96.7%"></div><div class="knn" style="width:85%"></div><div class="chance" style="left:14.3%"></div></div><div class="v">0,677</div></div>
+    <div class="bar"><div class="name">CLIP ConvNeXt-B-W<small>640</small></div><div class="track"><div class="lr" style="width:96%"></div><div class="knn" style="width:83.6%"></div><div class="chance" style="left:14.3%"></div></div><div class="v">0,672</div></div>
+    <div class="bar"><div class="name">ResNet18<small>512</small></div><div class="track"><div class="lr" style="width:87.1%"></div><div class="knn" style="width:73.9%"></div><div class="chance" style="left:14.3%"></div></div><div class="v">0,610</div></div>
+    <div class="bar"><div class="name">Momentos de Zernike<small>25</small></div><div class="track"><div class="lr" style="width:70%"></div><div class="knn" style="width:69%"></div><div class="chance" style="left:14.3%"></div></div><div class="v">0,490</div></div>
+    <div class="bar"><div class="name">Momentos de Hu<small>7</small></div><div class="track"><div class="lr" style="width:61%"></div><div class="knn" style="width:53.9%"></div><div class="chance" style="left:14.3%"></div></div><div class="v">0,427</div></div>
+    <div class="bar"><div class="name">HOG<small>1568</small></div><div class="track"><div class="lr" style="width:60.7%"></div><div class="knn" style="width:63.6%"></div><div class="chance" style="left:14.3%"></div></div><div class="v">0,425</div></div>
+  </div>
+  <div class="row" style="margin-top:30px; gap:60px; font-size:20px">
+    <span><span style="display:inline-block;width:34px;height:10px;background:var(--fg);margin-right:12px"></span>regresión logística · CV 5</span>
+    <span><span style="display:inline-block;width:34px;height:4px;background:var(--accent);margin-right:12px;vertical-align:3px"></span>kNN FAISS, k = 7</span>
+    <span class="dim">┆ azar 0,10</span>
+  </div>
+</section>
+
+<!-- 09 · A · t-SNE COMPARADO -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · A · t-SNE</span><span class="pg"></span></div>
+  <div class="kicker">A · Mejor clásico frente a mejor red</div>
+  <h2>t-SNE: <em>Zernike</em> frente a <em>ConvNeXt-Tiny</em></h2>
+  <img src="figs/tsne_zernike_convnext.png" style="margin-top:30px; width:1560px">
+  <div class="legend" style="flex-direction:row; gap:56px; margin-top:20px">
+    <span><i style="background:#8fd3e8"></i>De canto</span>
+    <span><i style="background:#f4e3b5"></i>Lisas</span>
+    <span><i style="background:#6f8fdc"></i>Espirales</span>
+    <span><i style="background:#e5707a"></i>Fusión / perturbada</span>
+  </div>
+</section>
+
+<!-- 10 · B · PLANTEAMIENTO -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · B · anotación</span><span class="pg"></span></div>
+  <div class="kicker">B · Anotación semántica</div>
+  <h2>CLIP <em>zero-shot</em>: estrategias de prompt</h2>
+  <div class="row" style="margin-top:64px; gap:100px">
+    <div style="flex:.9">
+      <div class="flow">
+        <div class="box">imagen</div><div class="arr">→</div><div class="box">codificador de imagen</div><div class="arr">↘</div><div class="box out">similitud coseno<br>→ clase</div>
+        <div class="box">10 prompts</div><div class="arr">→</div><div class="box">codificador de texto</div><div class="arr">↗</div>
+      </div>
+    </div>
+    <div style="flex:1.1">
+      <div class="kicker" style="color:var(--dim)">5 estrategias · ejemplo: clase 5</div>
+      <ul class="cat prompts">
+        <li><b>V1 · nombre</b><span>Barred Spiral Galaxies</span></li>
+        <li><b>V2 · plantilla</b><span>a photo of a barred spiral galaxy.</span></li>
+        <li><b>V3 · descripción</b><span>a spiral galaxy with a bright straight bar across its center</span></li>
+        <li><b>V4 · astronómico</b><span>an image from an astronomical sky survey of a barred spiral galaxy</span></li>
+        <li><b>V5 · ensemble</b><span class="dim">media de V2, V3 y V4</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · B · RESULTADOS -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · B · resultados</span><span class="pg"></span></div>
+  <div class="kicker">B · Accuracy, F1 y top-3</div>
+  <h2>Resultados de CLIP <em>zero-shot</em></h2>
+  <table class="res" style="margin-top:44px">
+    <tr><th></th><th class="m">accuracy</th><th class="m">F1 macro</th><th class="m">top-3</th></tr>
+    <tr><td class="name">V1 · nombre<small>Barred Spiral Galaxies</small></td><td class="m best"><div class="val">0,180</div><div class="trk"><div class="fill" style="width:25.7%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m best"><div class="val">0,099</div><div class="trk"><div class="fill" style="width:14.1%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m"><div class="val">0,373</div><div class="trk"><div class="fill" style="width:53.3%"></div><div class="ch" style="left:42.9%"></div></div></td></tr>
+    <tr><td class="name">V2 · plantilla<small>a photo of a…</small></td><td class="m"><div class="val">0,146</div><div class="trk"><div class="fill" style="width:20.9%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m"><div class="val">0,070</div><div class="trk"><div class="fill" style="width:10.0%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m best"><div class="val">0,469</div><div class="trk"><div class="fill" style="width:67.0%"></div><div class="ch" style="left:42.9%"></div></div></td></tr>
+    <tr><td class="name">V3 · descripción<small>forma con palabras comunes</small></td><td class="m"><div class="val">0,109</div><div class="trk"><div class="fill" style="width:15.6%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m"><div class="val">0,035</div><div class="trk"><div class="fill" style="width:5.0%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m"><div class="val">0,412</div><div class="trk"><div class="fill" style="width:58.9%"></div><div class="ch" style="left:42.9%"></div></div></td></tr>
+    <tr><td class="name">V4 · astronómico<small>sky survey</small></td><td class="m"><div class="val">0,138</div><div class="trk"><div class="fill" style="width:19.7%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m"><div class="val">0,067</div><div class="trk"><div class="fill" style="width:9.6%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m"><div class="val">0,403</div><div class="trk"><div class="fill" style="width:57.6%"></div><div class="ch" style="left:42.9%"></div></div></td></tr>
+    <tr><td class="name">V5 · ensemble<small>V2 + V3 + V4</small></td><td class="m"><div class="val">0,116</div><div class="trk"><div class="fill" style="width:16.6%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m"><div class="val">0,037</div><div class="trk"><div class="fill" style="width:5.3%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m"><div class="val">0,468</div><div class="trk"><div class="fill" style="width:66.9%"></div><div class="ch" style="left:42.9%"></div></div></td></tr>
+    <tr class="ref"><td class="name">Reg. logística<small>mismos embeddings de CLIP</small></td><td class="m"><div class="val">0,672</div><div class="trk"><div class="fill" style="width:96.0%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m"><div class="val">0,667</div><div class="trk"><div class="fill" style="width:95.3%"></div><div class="ch" style="left:14.3%"></div></div></td><td class="m"><div class="val dim">—</div></td></tr>
+    <tr class="gap"><td colspan="4" class="dim" style="font-size:18px; padding-top:16px">┆ azar: 0,10 · top-3 0,30</td></tr>
+  </table>
+</section>
+
+<!-- 12 · B · COLAPSO -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · B · colapso</span><span class="pg"></span></div>
+  <div class="kicker">B · Análisis</div>
+  <h2>Colapso de las <em>predicciones</em> de CLIP</h2>
+  <img src="figs/colapso_clip.png" style="margin-top:50px; width:1560px">
+</section>
+
+<!-- 13 · C · ÍNDICE -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · C · índice</span><span class="pg"></span></div>
+  <div class="kicker">C · Búsqueda por similitud</div>
+  <h2>Índice <em>FAISS</em> y kNN</h2>
+  <div class="row" style="margin-top:56px; gap:90px">
+    <div class="col"><img src="figs/k_codo.png" style="width:100%"></div>
+    <div class="col">
+      <table>
+        <tr><th>5.000 vectores</th><th>construir</th><th>consulta</th></tr>
+        <tr><td>Exhaustiva · FlatIP</td><td>1,1 ms</td><td>53,3 µs</td></tr>
+        <tr><td>Aproximada · HNSW</td><td>371,6 ms</td><td>35,8 µs</td></tr>
+      </table>
+      <p style="margin-top:34px">Misma accuracy: <span class="acc">0,595</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- 14 · C · CONFUSIONES -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · C · el reto (1/2)</span><span class="pg"></span></div>
+  <div class="row" style="gap:70px">
+    <div style="flex:1.05; margin-top:-30px"><img src="figs/confusion_knn.png" style="height:850px"></div>
+    <div style="flex:.95; padding-top:10px">
+      <div class="kicker">C · ¿Qué morfologías confunde?</div>
+      <h2 style="font-size:64px">Matriz de <em>confusión</em> del kNN</h2>
+      <ul class="cat" style="margin-top:36px">
+        <li style="grid-template-columns:140px 1fr"><b class="acc">21 %</b><span>Loose → Tight</span></li>
+        <li style="grid-template-columns:140px 1fr"><b class="acc">0,51</b><span>precisión de Round Smooth: cajón de sastre</span></li>
+        <li style="grid-template-columns:140px 1fr"><b class="good">0,83</b><span>F1 de canto sin bulbo</span></li>
+        <li style="grid-template-columns:140px 1fr"><b class="bad">0,29</b><span>F1 de Loose Spiral</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 15 · WOOCLAP -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · Wooclap</span><span class="pg"></span></div>
+  <div class="row" style="align-items:center; gap:90px; height:100%; margin-top:-40px">
+    <div style="flex:.9"><img src="figs/wooclap_3629.png" style="width:720px"></div>
+    <div style="flex:1.1">
+      <div class="kicker">Vuestro turno · Wooclap</div>
+      <h2 style="font-size:84px">¿Qué galaxia es <em>esta</em>?</h2>
+      <ul class="cat" style="margin-top:50px">
+        <li style="grid-template-columns:70px 1fr"><b class="acc">A</b><span style="color:var(--fg)">Barred Spiral</span></li>
+        <li style="grid-template-columns:70px 1fr"><b class="acc">B</b><span style="color:var(--fg)">Unbarred Tight Spiral</span></li>
+        <li style="grid-template-columns:70px 1fr"><b class="acc">C</b><span style="color:var(--fg)">Unbarred Loose Spiral</span></li>
+        <li style="grid-template-columns:70px 1fr"><b class="acc">D</b><span style="color:var(--fg)">Round Smooth</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 16 · RESPUESTA WOOCLAP -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · Wooclap · respuesta</span><span class="pg"></span></div>
+  <div class="kicker">Wooclap</div>
+  <h2>Respuesta: <em>Loose Spiral</em></h2>
+  <img src="figs/vecinas_3629.png" style="margin-top:70px">
+  <div class="row" style="margin-top:56px; gap:120px; align-items:flex-end">
+    <div class="stat"><div class="n">— <span class="dim" style="font-size:60px">%</span></div><div class="l">público</div></div>
+    <div class="stat"><div class="n bad">✘</div><div class="l">kNN</div></div>
+  </div>
+</section>
+
+<!-- 17 · RAREZA POR CLASE -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · C · el reto (2/2)</span><span class="pg"></span></div>
+  <div class="kicker">C · Rareza = distancia coseno media a las 7 vecinas (CLIP)</div>
+  <h2>Rareza por <em>clase</em> y acierto del kNN</h2>
+  <div class="row" style="margin-top:40px; gap:90px">
+    <div style="flex:1.1"><img src="figs/rareza_clase.png" style="width:100%"></div>
+    <div style="flex:.9">
+      <div class="kicker" style="color:var(--dim)">acierto del kNN por quintil de rareza</div>
+      <table class="res" style="margin-top:10px">
+        <tr><td class="name" style="width:auto">1 · más típicas<small>rareza 0,08 – 0,23</small></td><td class="m" style="width:46%"><div class="val">74 %</div><div class="trk"><div class="fill" style="width:74%"></div></div></td></tr>
+        <tr><td class="name" style="width:auto">2<small>rareza 0,23 – 0,27</small></td><td class="m" style="width:46%"><div class="val">67 %</div><div class="trk"><div class="fill" style="width:67%"></div></div></td></tr>
+        <tr><td class="name" style="width:auto">3<small>rareza 0,27 – 0,32</small></td><td class="m" style="width:46%"><div class="val">54 %</div><div class="trk"><div class="fill" style="width:54%"></div></div></td></tr>
+        <tr><td class="name" style="width:auto">4<small>rareza 0,32 – 0,38</small></td><td class="m" style="width:46%"><div class="val">51 %</div><div class="trk"><div class="fill" style="width:51%"></div></div></td></tr>
+        <tr><td class="name" style="width:auto">5 · más raras<small>rareza 0,38 – 0,58</small></td><td class="m" style="width:46%"><div class="val bad">46 %</div><div class="trk"><div class="fill" style="width:46%; background:var(--bad)"></div></div></td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- 18 · LA MÁS RARA -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · C · el reto (2/2)</span><span class="pg"></span></div>
+  <div class="row" style="gap:60px; align-items:flex-start">
+    <div>
+      <div class="kicker">C · Rareza</div>
+      <h2>La galaxia más rara: <em>#3565</em></h2>
+      <img src="figs/rara_3565.png" style="height:340px; margin-top:30px">
+    </div>
+    <img src="figs/tsne_rareza.png" style="height:540px; margin-left:auto; margin-top:-20px">
+  </div>
+  <div class="kicker" style="color:var(--dim); margin-top:0px">sus 7 vecinas más cercanas · ninguna es Loose Spiral</div>
+  <img src="figs/vecinas_3565.png" style="width:100%; margin-top:6px">
+</section>
+
+<!-- 19 · DEMO -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · demo</span><span class="pg"></span></div>
+  <div class="row" style="align-items:center; height:100%; margin-top:-40px; gap:90px">
+    <div style="flex:1.3; aspect-ratio:16/9; border:1px solid var(--faint); display:flex; align-items:center; justify-content:center; position:relative">
+      <div style="width:0;height:0;border-left:70px solid var(--accent);border-top:42px solid transparent;border-bottom:42px solid transparent;margin-left:20px"></div>
+      <div class="cap" style="position:absolute; bottom:20px; left:28px">demo.mp4 · 1:00</div>
+    </div>
+    <div style="flex:.7">
+      <div class="kicker">Demo · Colab</div>
+      <h2 style="font-size:66px"><span class="serif">consultar(</span><em>idx</em><span class="serif">)</span></h2>
+      <ul class="cat" style="margin-top:40px">
+        <li style="grid-template-columns:120px 1fr"><b>#4002</b><span>de canto</span></li>
+        <li style="grid-template-columns:120px 1fr"><b>#679</b><span>fusión</span></li>
+        <li style="grid-template-columns:120px 1fr"><b class="acc">#3565</b><span>la más rara</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 20 · CONCLUSIÓN -->
+<section class="slide">
+  <div class="hdr"><span><b>Cazagalaxias</b> · conclusión</span><span class="pg"></span></div>
+  <div class="kicker">Respuesta al reto</div>
+  <h2 style="font-size:88px"><em>Conclusiones</em></h2>
+  <div class="row" style="margin-top:100px; gap:70px">
+    <div class="col stat"><div class="n acc">0,677</div><div class="l">gana ConvNeXt-Tiny (≈ CLIP)</div></div>
+    <div class="col stat"><div class="n">0,18</div><div class="l">zero-shot de CLIP</div></div>
+    <div class="col stat"><div class="n">21 %</div><div class="l">espirales Loose → Tight</div></div>
+    <div class="col stat"><div class="n">#3565</div><div class="l">la más rara</div></div>
+  </div>
+</section>
+
+</div>
+<script>
+// Numeración automática "nn / total"
+const slides = [...document.querySelectorAll('.slide')];
+slides.forEach((s, i) => {
+  const pg = s.querySelector('.pg');
+  if (pg) pg.textContent = String(i + 1).padStart(2, '0') + ' / ' + String(slides.length).padStart(2, '0');
+});
+// Navegación en pantalla: ← → espacio, inicio, fin; F para pantalla completa
+if (!window.matchMedia('print').matches) {
+  const deck = document.getElementById('deck');
+  let cur = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+  const show = () => { slides.forEach((s, i) => s.classList.toggle('on', i === cur)); history.replaceState(null, '', '#' + (cur + 1)); };
+  const fit = () => {
+    const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+    deck.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${(innerHeight - 1080 * k) / 2}px) scale(${k})`;
+  };
+  addEventListener('resize', fit);
+  addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) cur = Math.min(slides.length - 1, cur + 1);
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) cur = Math.max(0, cur - 1);
+    else if (e.key === 'Home') cur = 0;
+    else if (e.key === 'End') cur = slides.length - 1;
+    else if (e.key === 'f') document.documentElement.requestFullscreen?.();
+    else return;
+    e.preventDefault(); show();
+  });
+  addEventListener('click', e => { cur = e.clientX > innerWidth / 3 ? Math.min(slides.length - 1, cur + 1) : Math.max(0, cur - 1); show(); });
+  fit(); show();
+}
+</script>
+</body>
+</html>

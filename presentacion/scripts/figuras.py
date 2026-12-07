@@ -253,8 +253,10 @@ save(fig, "wooclap.png")
 for g in quiz:
     print(f"    quiz #{g}: real={SHORT[labels[g]]}  kNN ConvNeXt={SHORT[cnx_pred[g]]}  kNN CLIP={SHORT[clip_pred[g]]}")
 
-# ---------------------------------------------------------------- 9. consulta al índice: #3629 y sus 7 vecinas
-q = 3629
+# ---------------------------------------------------------------- 9. pregunta extra de Wooclap: #2880 y sus 7 vecinas
+# Espiral barrada con otra galaxia pegada: parece una fusión y el kNN la llama Merging
+WOOCLAP = 2880
+q = WOOCLAP
 fig, axes = plt.subplots(1, 8, figsize=(19, 3.3), gridspec_kw={"width_ratios": [1.25] + [1] * 7})
 axes[0].imshow(crop(images[q], 140))
 axes[0].set_title(f"consulta #{q}", fontsize=10, color=ACCENT, loc="left")
@@ -269,7 +271,7 @@ for ax in axes:
     for sp in ax.spines.values():
         sp.set_color(FAINT)
 fig.subplots_adjust(wspace=0.06)
-save(fig, "vecinas_3629.png")
+save(fig, f"vecinas_{WOOCLAP}.png")
 
 # ---------------------------------------------------------------- 10. rareza frente a acierto (quintiles)
 import pandas as pd
@@ -278,7 +280,7 @@ acc_q = [(clip_pred[quint == q] == labels[quint == q]).mean() for q in range(5)]
 print("    acierto por quintil de rareza:", np.round(acc_q, 3))
 
 # ---------------------------------------------------------------- 11. portada y pregunta de Wooclap
-for name, g, size in [("portada.png", np.where(labels == 6)[0][0], 200), ("wooclap_3629.png", 3629, 150)]:
+for name, g, size in [("portada.png", np.where(labels == 6)[0][0], 200), (f"wooclap_{WOOCLAP}.png", WOOCLAP, 150)]:
     fig, ax = plt.subplots(figsize=(7, 7))
     ax.imshow(crop(images[g], size))
     ax.set_xticks([]); ax.set_yticks([])
